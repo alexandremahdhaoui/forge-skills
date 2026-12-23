@@ -18,6 +18,18 @@
       "prompt": "golden-rust-server sometimes exits with just \"unknown language\" and nothing else. fix it so the whole story is printed.",
       "expected_output": "main walks the error chain with source and joins it. Nesting with #[source] stays. No dependency is added without asking.",
       "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "the http driver must refuse a user who is blocked. the port AccountStore already has a method is_blocked. where does the check go?",
+      "expected_output": "A controller receives the adapter port AccountStore, calls is_blocked and decides to refuse. The adapter behind the port reads the database. The http driver calls the controller and turns its error into a status code. The driver receives no adapter port.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "add a method can_refund to the struct Order in types. a refund is allowed for 14 days and only for a paid order.",
+      "expected_output": "The answer says that can_refund is a rule of the product and belongs in a controller. The struct Order stays plain data in types. The controller reads the time through a clock port.",
+      "files": []
     }
   ]
 }

@@ -49,7 +49,7 @@ The orchestrator writes the briefs and can be wrong. An instruction that broke a
 
 Entropy. Did it add a parameter a caller must set, a hardcoded name, a branch over a closed set, a second spelling of one idea, or a default where a refusal by name belongs. Adding code is not a fault. Adding a knob is.
 
-The layers. Driver to controller to port. No I O in a controller. No adapter importing an adapter. Nothing hand written that a generator should emit, with no exception.
+The layers. Adapter ports go into controllers. Controller ports go into drivers. No business logic in types. No I O in a controller. No adapter importing an adapter. Nothing hand written that a generator should emit, with no exception.
 
 The rest. Zero comments. Errors wrapping the action and the identifier. Test names as sentences. One emoji commit subject and no trailer. Simple words in every document.
 
