@@ -195,14 +195,43 @@ Choose the first row that fits.
 
 A port kind is a ready definition of a port. The generator writes the trait and the adapter of a port kind.
 
-The concrete functions of one adapter stand in one directory, for example `src/adapter/clipboard_system/`.
+The port kind `runConcreteFunctions` generates an adapter around functions that a person writes. A concrete function is the Rust code of one declared method.
+
+```yaml
+# controllers.yaml
+types:
+  Typed: { text: string }
+controllers:
+  Paste:
+    ports:
+      - kind: runConcreteFunctions
+        name: Clipboard
+        adapters: [system]
+        spec:
+          methods:
+            - { name: read, answers: { optional: string } }
+            - { name: write, takes: [{ name: text, type: string }] }
+          system:
+            config:
+              waitMs: { type: integer, default: 100, description: How long the adapter waits for the clipboard }
+    methods:
+      paste: { answer: Typed }
+```
+
+- `takes` and `answers` use the same words as the block `types`, such as `string`, `integer`, `{ list: string }` and the name of a type.
+- `config` holds the values that `open` receives. A value uses the same words as the block `settings`, with `format: directory` and `format: program` too.
+- The key `target` beside `config` limits an adapter to `linux`, `macos` or `windows`.
+
+The adapter of this example stands in `src/adapter/clipboard_system/`.
 
 | File | Holds |
 |---|---|
 | `mod.rs` | generated code. other layers reach the adapter only through its port |
 | `adapter.rs` | the struct with everything the adapter keeps between two calls. each field starts with `pub(super)` |
-| `open.rs` | the function that builds the struct |
+| `open.rs` | the function `open`, which takes the config and builds the struct once at the start |
 | `read.rs` | one declared function. each declared function has its own file |
+
+A missing file or a wrong signature stops the build. The message prints the path and the expected code.
 
 A helper function on the struct starts with `pub(super) fn`. A concrete function must not read a file or start a program. A controller does this work through a port kind.
 
