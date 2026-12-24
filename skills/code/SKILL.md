@@ -238,25 +238,36 @@ The port kind `runConcreteFunctions` generates an adapter around functions that 
 ```yaml
 # controllers.yaml
 types:
-  Typed: { text: string }
+  Typed:
+    text: string
 controllers:
   Paste:
     ports:
       - kind: runConcreteFunctions
         name: Clipboard
-        adapters: [system]
+        adapters:
+          - system
         spec:
           methods:
-            - { name: read, answers: { optional: string } }
-            - { name: write, takes: [{ name: text, type: string }] }
+            - name: read
+              answers:
+                optional: string
+            - name: write
+              takes:
+                - name: text
+                  type: string
           system:
             config:
-              waitMs: { type: integer, default: 100, description: How long the adapter waits for the clipboard }
+              waitMs:
+                type: integer
+                default: 100
+                description: How long the adapter waits for the clipboard
     methods:
-      paste: { answer: Typed }
+      paste:
+        answer: Typed
 ```
 
-- `takes` and `answers` use the same words as the block `types`, such as `string`, `integer`, `{ list: string }` and the name of a type.
+- `takes` and `answers` use the same words as the block `types`, such as `string`, `integer`, the name of a type, and the keys `list`, `map` and `optional`.
 - `config` holds the values that `open` receives. A value uses the same words as the block `settings`, with `format: directory` and `format: program` too.
 - The key `target` beside `config` limits an adapter to `linux`, `macos` or `windows`.
 
