@@ -1,7 +1,7 @@
 ---
 name: platform
 description: This skill should be used for anything about the toolchain rather than the product. A new repo, a forge.yaml, a forge engine, the factory, the register, CI, a release, a toolchain binary, a workspace that will not sync. Use it whenever forge, forge-dev, forge-ci, forge-factory or forge-register is involved, even for a question.
-version: 0.1.0
+version: 0.2.0
 ---
 
 # Platform
@@ -34,15 +34,45 @@ An engine is an MCP server behind a `forge://` URI. forge-dev generates its shel
 
 An engine names no project and no concrete technology it only orchestrates. If a decision cannot be written as a table test, it does not belong in an engine.
 
-## Three transports, one shape
+## Cells
 
-Every transport is a cell. rest-rust reads OpenAPI. grpc-rust-tonic and udp-rust read the same proto file, its service block being the handler map. Every transport emits the same layers, the controller trait, the struct with its ports and `new`, so one impl block can answer any of them. hexagonal-rust is the root cell. It emits `lib.rs`, the root layer mod files, the config schema, the build script and main. A UDP datagram is the udplb frame, one byte schema version from the proto package suffix, one byte FNV-1a hash of package.Service/Method, then prost bytes. Never a generator invented envelope.
+A cell is one directory with one `forge-dev.yaml` and one generator. The generator writes only inside that directory and never above it, so the checksum of the cell stays true.
 
-## A cell
+| Cell | Place | Generator | Provides |
+|---|---|---|---|
+| root | beside `Cargo.toml` | `hexagonal-rust` | the controller traits, the types and the adapters of `controllers.yaml`, `lib.rs`, the `mod.rs` files of the layers, the config schema, the build script and main |
+| server | `src/driver/grpc`, `src/driver/rest` or another driver of the tree | one generator for each protocol | one driver. a server cell holds no controller, no port and no adapter |
+| client | `src/adapter/<name>` | the generator of the protocol with `layout.side` set to `client` | the port and the adapter for another service |
 
-A cell is one directory with one `forge-dev.yaml` and one generator. The generator writes only inside that directory and never above it. That containment keeps cells composable and the checksum true.
+The code skill shows the complete tree and the generator of each driver. A cell that emits a test target, such as the cell of `vectors-rust`, stands outside `src`.
 
-The root cell owns `src/lib.rs`, the root layer mod files, the config schema, the crate build script and main. A transport cell such as `src/grpc/` owns its `forge-dev.yaml`, its `mod.rs` and the same layers one level down. `lib.rs` lists cells with a plain `pub mod grpc;` from the root cell's `layout.cells`. Never mount a generated file with `#[path]`. A cell that emits a test target and not a module, such as vectors, sits outside `src` as a cargo target. Every transport engine writes `zz_generated_cell.yaml` in its cell. It lists the drivers, adapters, controllers and ports the cell provides with their config fields and its build script. hexagonal-rust reads the manifests of the listed cells and `wiring.yaml`, named by `wiring.specPath` beside `openapi` and `proto`. It refuses a port with no adapter, a driver with no controller, a listed cell with no manifest, a duplicate driver and a choice naming nothing. It writes every choice and field into the `Spec` schema. `configGenerator` names the engine and its `outputDir`. configgen-gen emits the loader there. After every generator answers, forge-dev refuses a path not named `zz_generated`, sweeps files the previous run wrote and this run did not, and demands the manifest when the engine emits one. A module root skips that name. It carries the generated header instead.
+Every cell under `src` writes the manifest `zz_generated_cell.yaml`. The manifest lists what the cell provides, with the config fields and the crates of the cell. `hexagonal-rust` reads the manifests of the cells in `layout.cells` and the file `wiring.yaml`. The key `wiring.specPath` names this file. `hexagonal-rust` refuses these mistakes by name.
+
+- A port without an adapter.
+- A driver without a controller.
+- A listed cell without a manifest.
+- Two drivers with one name.
+- A choice in `wiring.yaml` that names nothing.
+
+`hexagonal-rust` writes every choice and every config field into the schema `Spec`. The key `configGenerator` names the engine that writes the config loader into `src/config`.
+
+forge-dev checks the answer of each generator. forge-dev refuses a path without `zz_generated` in its name, except `lib.rs` and `mod.rs` with the generated header. forge-dev deletes a file that the last run wrote and this run did not write. Never mount a generated file with a `path` attribute.
+
+A UDP datagram starts with one byte for the schema version, which comes from the suffix of the proto package. The second byte is the FNV-1a hash of `package.Service/Method`. The message in prost bytes follows. Never invent another envelope.
+
+## Linters of the layout
+
+| Engine | Question |
+|---|---|
+| `goldenpath-lint` | does every file stand in its place |
+| `layer-check` | does every layer use only the layers it may know |
+| `forge-lint` | does `forge.yaml` run both engines above |
+| `rust-check` | the same questions in the editor after each save |
+| `skill-lint` | does every skill name only directories, engines, port kinds and keys that exist |
+
+`forge.yaml` of a Rust crate needs one stage with `goldenpath-lint` and one stage with `layer-check`.
+
+`internal/goldenpath/layout.go` in forge-dev-codegen is the one list of directories. A new directory changes the list first. `skill-lint` then fails until the tree in the code skill shows the new directory.
 
 ## The factory
 
@@ -67,7 +97,6 @@ Source first. Docs are stale. Fetch and read at `origin/main`.
 - The pipeline: `github.com/alexandremahdhaoui/forge-ci`, `pkg/config` for the yaml types, `internal/controller/reconcilecontroller` for the loop.
 - The factory: `github.com/alexandremahdhaoui/forge-factory`, `internal/controller/synccontroller` and `rendercontroller`.
 - The register: `github.com/alexandremahdhaoui/forge-register`, `internal/types/regtypes`.
-- A working factory to copy: `~/workspaces/golden/golden-factory` and its `workspace/` dir. A bootstrap to copy: `~/workspaces/qod/qod-factory`.
 
 ## Commits
 
