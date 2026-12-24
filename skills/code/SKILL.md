@@ -103,17 +103,30 @@ A UDP datagram carries no ticket. The first datagram of a session carries a secr
 ```yaml
 # controllers.yaml
 types:
-  Entry: { sessionId: bytes, secret: string }
-  Guest: { greeting: string }
-  Welcome: { greeting: string }
+  Entry:
+    sessionId: bytes
+    secret: string
+  Guest:
+    greeting: string
+  Welcome:
+    greeting: string
 controllers:
   Session:
     ports:
-      - { kind: verifyToken, name: EntryVerifier, adapters: [secret], spec: { subject: Guest } }
+      - kind: verifyToken
+        name: EntryVerifier
+        adapters:
+          - secret
+        spec:
+          subject: Guest
     methods:
-      open: { input: Entry, answer: Welcome }
+      open:
+        input: Entry
+        answer: Welcome
 errors:
-  secretIsWrong: { kind: authentication, message: the secret is wrong }
+  secretIsWrong:
+    kind: authentication
+    message: the secret is wrong
 ```
 
 The type under `subject` holds what the program knows about the owner of the secret. The secret and each field of this type are required keys of the configuration.
@@ -125,15 +138,32 @@ The file `controllers.yaml` beside `Cargo.toml` declares every controller. The f
 ```yaml
 # controllers.yaml
 types:
-  OpenChat: { reference: string, memberAccountIds: { list: string } }
-  Chat: { id: string, reference: string }
+  OpenChat:
+    reference: string
+    memberAccountIds:
+      list: string
+  Chat:
+    id: string
+    reference: string
 stores:
-  ChatStore: { row: Chat, key: id, lookups: [{ by: [reference], answers: one }], adapters: [sqlite, memory] }
+  ChatStore:
+    row: Chat
+    key: id
+    lookups:
+      - by:
+          - reference
+        answers: one
+    adapters:
+      - sqlite
+      - memory
 controllers:
   Friend:
-    ports: [ChatStore]
+    ports:
+      - ChatStore
     methods:
-      openChat: { input: OpenChat, answer: Chat }
+      openChat:
+        input: OpenChat
+        answer: Chat
 ```
 
 1. Declare the types, the controller, its ports and its methods.
@@ -148,19 +178,27 @@ A setting is a value that the whole program shares. The generator gives each set
 ```yaml
 # controllers.yaml
 settings:
-  noteDir: { type: string, format: directory, default: "{homeDir}/notes", description: Directory of the notes }
+  configFile:
+    default: "{homeDir}/.notes.yaml"
+  noteDir:
+    type: string
+    format: directory
+    default: "{homeDir}/notes"
+    description: Directory of the notes
 types:
-  Note: { text: string }
+  Note:
+    text: string
 controllers:
   Note:
     methods:
-      show: { answer: Note }
+      show:
+        answer: Note
 ```
 
 - `format: directory` marks the path of a directory, and `format: program` marks a program to start. The program refuses an empty value for both.
 - A default can name another setting, such as `{homeDir}`. The generator adds `homeDir` when a default names it.
 - Every program reads a config file without any line in a spec. The default path is `{homeDir}/.config/NAME/config.yaml`.
-- The line `configFile: { default: "{homeDir}/.notes.yaml" }` below `settings` changes the default path of the config file. `configFile` accepts no other key.
+- The entry `configFile` below `settings` changes the default path of the config file. The entry accepts only the key `default`.
 - A parameter of one command belongs in `cli.yaml` and not in `settings`.
 
 ## Add a driver
