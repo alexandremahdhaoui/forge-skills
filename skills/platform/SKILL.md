@@ -42,7 +42,7 @@ A cell is one directory with one `forge-dev.yaml` and one generator. The generat
 |---|---|---|---|
 | root | beside `Cargo.toml` | `hexagonal-rust` | the controller traits, the types and the adapters of `controllers.yaml`, `lib.rs`, the `mod.rs` files of the layers, the config schema, the build script and main |
 | server | `src/driver/grpc`, `src/driver/rest` or another driver of the tree | one generator for each protocol | one driver. a server cell holds no controller, no port and no adapter |
-| client | `src/adapter/<name>` | the generator of the protocol with `layout.side` set to `client` | the port and the adapter for another service |
+| client | `src/adapter/<name>` | the generator of the protocol. the directory decides that the cell is a client | the port, the adapter and the types of the messages for another service |
 
 The code skill shows the complete tree and the generator of each driver. A cell that emits a test target, such as the cell of `vectors-rust`, stands outside `src`.
 
@@ -58,7 +58,17 @@ Every cell under `src` writes the manifest `zz_generated_cell.yaml`. The manifes
 
 forge-dev checks the answer of each generator. forge-dev refuses a path without `zz_generated` in its name, except `lib.rs` and `mod.rs` with the generated header. forge-dev deletes a file that the last run wrote and this run did not write. Never mount a generated file with a `path` attribute.
 
-A UDP datagram starts with one byte for the schema version, which comes from the suffix of the proto package. The second byte is the FNV-1a hash of `package.Service/Method`. The message in prost bytes follows. Never invent another envelope.
+The generated config loader reads flags, environment variables and one config file. Every program has the config file, and no spec needs a line for it.
+
+A UDP datagram has five parts in this order. Never invent another envelope.
+
+| Bytes | Content |
+|---|---|
+| 0 to 3 | the fixed bytes `0x55554944` |
+| 4 to 19 | the session id |
+| 20 | the schema version, which is the number at the end of the proto package |
+| 21 | the FNV-1a hash of `package.Service/Method`, folded to one byte |
+| 22 to the end | one protobuf message with at most 486 bytes |
 
 ## Linters of the layout
 

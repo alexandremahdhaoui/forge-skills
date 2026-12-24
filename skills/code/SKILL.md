@@ -98,6 +98,26 @@ A login check shows the split.
 | controller | `AuthenticationController` answers which account the ticket belongs to |
 | adapter | implements the port `TicketVerifier` and asks the service that stores the tickets |
 
+A UDP datagram carries no ticket. The first datagram of a session carries a secret, and the port kind `verifyToken` compares the secret in constant time inside its adapter. A controller never compares a secret itself.
+
+```yaml
+# controllers.yaml
+types:
+  Entry: { sessionId: bytes, secret: string }
+  Guest: { greeting: string }
+  Welcome: { greeting: string }
+controllers:
+  Session:
+    ports:
+      - { kind: verifyToken, name: EntryVerifier, adapters: [secret], spec: { subject: Guest } }
+    methods:
+      open: { input: Entry, answer: Welcome }
+errors:
+  secretIsWrong: { kind: authentication, message: the secret is wrong }
+```
+
+The type under `subject` holds what the program knows about the owner of the secret. The secret and each field of this type are required keys of the configuration.
+
 ## Add a controller
 
 The file `controllers.yaml` beside `Cargo.toml` declares every controller. The file names no protocol.
@@ -120,6 +140,28 @@ controllers:
 2. Run `forge build`. The generator writes the trait `FriendController`, the struct with its ports and the error type.
 3. Write `impl FriendController for FriendControllerImpl` in `src/controller/friend_controller.rs`.
 4. Write the test of the method with a mock of each port.
+
+## Add a setting
+
+A setting is a value that the whole program shares. The generator gives each setting a flag, an environment variable and a key in the config file.
+
+```yaml
+# controllers.yaml
+settings:
+  noteDir: { type: string, format: directory, default: "{homeDir}/notes", description: Directory of the notes }
+types:
+  Note: { text: string }
+controllers:
+  Note:
+    methods:
+      show: { answer: Note }
+```
+
+- `format: directory` marks the path of a directory, and `format: program` marks a program to start. The program refuses an empty value for both.
+- A default can name another setting, such as `{homeDir}`. The generator adds `homeDir` when a default names it.
+- Every program reads a config file without any line in a spec. The default path is `{homeDir}/.config/NAME/config.yaml`.
+- The line `configFile: { default: "{homeDir}/.notes.yaml" }` below `settings` changes the default path of the config file. `configFile` accepts no other key.
+- A parameter of one command belongs in `cli.yaml` and not in `settings`.
 
 ## Add a driver
 
@@ -147,7 +189,8 @@ Choose the first row that fits.
 |---|---|
 | rows in a database | declare a store under `stores` in `controllers.yaml` |
 | a file, a program, the clock, git or a cron table | name the port kind under `ports` of the controller, for example `readFile` or `readClock` |
-| another service | create a client cell such as `src/adapter/identity_client`, with `layout.side` set to `client` |
+| a check of a secret or of a signed token | name the port kind `verifyToken` under `ports` of the controller |
+| another service | create a client cell such as `src/adapter/identity_client`. the generator of the protocol writes a client there, because the directory of a cell decides what the generator writes |
 | another system outside | ask the user. a new port kind in forge-dev-codegen or concrete functions can fit |
 
 A port kind is a ready definition of a port. The generator writes the trait and the adapter of a port kind.
