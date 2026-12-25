@@ -307,6 +307,20 @@ The adapter of this example stands in `src/adapter/clipboard_system/`.
 | `open.rs` | the function `open`, which takes the config and builds the struct once at the start |
 | `read.rs` | one declared function. each declared function has its own file |
 
+The file `write.rs` of this example shows the `use` lines. `locked` is a helper function in `locked.rs`.
+
+```rust
+use super::locked::locked;
+use super::ClipboardSystem;
+use crate::port::failure::Cause;
+
+pub fn write(adapter: &ClipboardSystem, text: &str) -> Result<(), Cause> {
+    locked(adapter)?
+        .set_text(text)
+        .map_err(|error| Cause::of("writing the clipboard", error))
+}
+```
+
 A missing file or a wrong signature stops the build. The message prints the path and the expected code.
 
 A helper function on the struct starts with `pub(super) fn`. A concrete function must not read a file, change a file or start a program. A controller does this work through a port kind. `layer-check` finds the functions of the standard library, and nobody but a reviewer finds a file that a library changes.
