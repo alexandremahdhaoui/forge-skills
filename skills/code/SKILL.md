@@ -26,7 +26,7 @@ src/driver/cli                the commands of a program
 src/driver/cli/cli.yaml       names, flags and texts of the commands
 src/driver/grpc               a gRPC server
 src/driver/lsp                a language server
-src/driver/lsp/lsp.yaml       rules of the language server
+src/driver/lsp/lsp.yaml       files, events and actions of the language server
 src/driver/rest               a REST server
 src/driver/timer              the calls that a clock starts
 src/driver/timer/timers.yaml  timers and the methods they call
@@ -213,6 +213,7 @@ controllers:
 |---|---|
 | `src/driver/cli` | `cli-rust-clap` |
 | `src/driver/grpc` | `grpc-rust-tonic` |
+| `src/driver/lsp` | `lsp-rust` |
 | `src/driver/rest` | `rest-rust` |
 | `src/driver/tui` | `tui-rust` |
 | `src/driver/udp` | `udp-rust` |
@@ -220,6 +221,30 @@ controllers:
 A session of a UDP server ends after an idle time without a valid datagram, and the default of `max_idle_ms` is 60 seconds. The key `goodbye` under `layout` names the rpc that ends a session at once. A generated client with the key `hello` sends a heartbeat when the client sent nothing for a third of the idle time. The [usage page of `udp-rust`](https://github.com/alexandremahdhaoui/forge-dev-codegen/blob/main/cmd/udp-rust/docs/usage.md) explains all three.
 
 Ask the user before you write a driver by hand. A driver must not read a file, start a program or read the clock, and `layer-check` refuses these calls in every driver.
+
+## Add a language server
+
+A language server shows mistakes and suggestions in an editor. The keys of the files stand in an OpenAPI document, and `lsp.yaml` names the files and the controller method behind each event.
+
+```yaml
+# lsp.yaml
+documents:
+  menu:
+    files:
+      - menu.yaml
+    schema: Menu
+    calls:
+      check: Menu.checkDocument
+```
+
+1. Describe the keys of the files in an OpenAPI document in `api`. The server marks a wrong key, offers the allowed keys and jumps to a definition without any code of the program.
+2. Name a method below `calls` only for a rule that no schema can describe.
+3. List the driver under `layout.cells`. The driver gets no entry in `wiring.yaml`, because the command `lsp` of the program starts the server. The program needs the driver `src/driver/cli`.
+4. Write one case with the key `editor` in `e2e/cases.yaml` for each event and each action.
+
+The program also gets the command `check DIRECTORY`. The command prints the same findings as the server for one project and ends with exit code 1 when a finding exists. Never write a command `check` in `cli.yaml` beside a language server.
+
+A plugin for Neovim is a second cell of `lsp-rust` with `language: lua` in the repository of the plugin. The cell reads the same `lsp.yaml`.
 
 ## Add a port and an adapter
 
@@ -321,7 +346,7 @@ No gate finds business logic in `types` or in `util`. The builder and the review
 | `goldenpath-lint` | a file in the wrong place, a driver that uses another driver, an adapter that uses another adapter, a function in `util` that is not pure, an adapter that no generator wrote, and the known ways around `layer-check` |
 | `layer-check` | a layer that uses a layer it must not know, and a driver or a concrete function that does the work of a port kind |
 | clippy | a function of input or output in a controller, a port, a type or `util`. The list stands in `zz_generated_clippy.toml` |
-| `forge-lint` | a crate without a stage for `layer-check` or `goldenpath-lint`, and a command without an end to end case |
+| `forge-lint` | a crate without a stage for `layer-check` or `goldenpath-lint`, and a command, an event of the editor or an action without an end to end case |
 | `no-comment-lint` | a comment |
 | `generated-drift` | a generated file that differs from the output of its generator |
 
