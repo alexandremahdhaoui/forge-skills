@@ -217,6 +217,8 @@ controllers:
 | `src/driver/tui` | `tui-rust` |
 | `src/driver/udp` | `udp-rust` |
 
+A session of a UDP server ends after an idle time without a valid datagram, and the default of `max_idle_ms` is 60 seconds. The key `goodbye` under `layout` names the rpc that ends a session at once. A generated client with the key `hello` sends a heartbeat when the client sent nothing for a third of the idle time. The [usage page of `udp-rust`](https://github.com/alexandremahdhaoui/forge-dev-codegen/blob/main/cmd/udp-rust/docs/usage.md) explains all three.
+
 Ask the user before you write a driver by hand. A driver must not read a file, start a program or read the clock, and `layer-check` refuses these calls in every driver.
 
 ## Add a port and an adapter
@@ -322,6 +324,8 @@ No gate finds business logic in `types` or in `util`. The builder and the review
 | `forge-lint` | a crate without a stage for `layer-check` or `goldenpath-lint`, and a command without an end to end case |
 | `no-comment-lint` | a comment |
 | `generated-drift` | a generated file that differs from the output of its generator |
+
+The lint stage only reports. Formatting belongs to `forge build`.
 
 The program `rust-check` shows the findings of `goldenpath-lint`, `layer-check` and clippy in the editor after each save.
 
