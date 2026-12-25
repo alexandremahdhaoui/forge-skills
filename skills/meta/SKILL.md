@@ -38,4 +38,4 @@ Write for the reader in front of you. Short words. Short sentences. No parenthes
 
 Documentation is assumed stale. Source is the truth. Before reading a checked out repo run `git fetch origin` and read at `origin/main` with `git show origin/main:<path>`. Local checkouts run behind.
 
-The toolchain lives at `github.com/alexandremahdhaoui/forge`, `forge-ci`, `forge-factory`, `forge-register`, `forge-dev-codegen`. The reference workspace is `~/workspaces/golden`. The reference Rust shape is `golden-rust` and `opends`.
+The toolchain lives at `github.com/alexandremahdhaoui/forge`, `forge-ci`, `forge-factory`, `forge-register`, `forge-dev-codegen`. The reference Rust shape is `demo/memo` in `forge-dev-codegen`.

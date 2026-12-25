@@ -17,7 +17,7 @@ controllers.yaml              controllers, methods, types, ports, stores, settin
 wiring.yaml                   name of the program, default adapters, enabled drivers
 e2e/cases.yaml                end to end cases of the program
 src/adapter                   one generated file for each adapter of a port kind
-src/adapter/NAME              a generated client, or the concrete functions of one adapter
+src/adapter/NAME              a generated client
 src/bin                       the generated main
 src/config                    the generated config loader
 src/controller                the controllers of controllers.yaml
@@ -56,7 +56,6 @@ A person writes these files only.
 
 - The body of a controller in `src/controller/<name>.rs`.
 - A small helper in `src/types` and a pure function in `src/util`.
-- The concrete functions of one adapter in `src/adapter/<name>/`.
 - A driver in `src/driver/<name>/` for an input that no generator covers.
 
 Every other Rust file is generated and its name starts with `zz_generated`. The files `lib.rs` and `mod.rs` keep their names and carry the header of the generator. Never edit a generated file.
@@ -217,6 +216,8 @@ controllers:
 | `src/driver/tui` | `tui-rust` |
 | `src/driver/udp` | `udp-rust` |
 
+A session of a UDP server ends after an idle time without a valid datagram, and the default of `max_idle_ms` is 60 seconds. The key `goodbye` under `layout` names the rpc that ends a session at once. A generated client with the key `hello` sends a heartbeat when the client sent nothing for a third of the idle time. The [usage page of `udp-rust`](https://github.com/alexandremahdhaoui/forge-dev-codegen/blob/main/cmd/udp-rust/docs/usage.md) explains all three.
+
 Ask the user before you write a driver by hand. A driver must not read a file, start a program or read the clock, and `layer-check` refuses these calls in every driver.
 
 ## Add a port and an adapter
@@ -229,20 +230,9 @@ Choose the first row that fits.
 | a file, a program, the clock, git or a cron table | name the port kind under `ports` of the controller, for example `readFile` or `readClock` |
 | a check of a secret or of a signed token | name the port kind `verifyToken` under `ports` of the controller |
 | another service | create a client cell such as `src/adapter/identity_client`. the generator of the protocol writes a client there, because the directory of a cell decides what the generator writes |
-| another system outside | ask the user. a new port kind in forge-dev-codegen or concrete functions can fit |
+| another system outside | ask the user, because no port kind and no client fits. never write the adapter by hand |
 
 A port kind is a ready definition of a port. The generator writes the trait and the adapter of a port kind.
-
-The concrete functions of one adapter stand in one directory, for example `src/adapter/clipboard_system/`.
-
-| File | Holds |
-|---|---|
-| `mod.rs` | generated code. other layers reach the adapter only through its port |
-| `adapter.rs` | the struct with everything the adapter keeps between two calls. each field starts with `pub(super)` |
-| `open.rs` | the function that builds the struct |
-| `read.rs` | one declared function. each declared function has its own file |
-
-A helper function on the struct starts with `pub(super) fn`. A concrete function must not read a file or start a program. A controller does this work through a port kind.
 
 Name an adapter after the system it talks to, such as `sqlite`, `memory` or `ses`. An adapter that needs business logic must become its own service with its own spec and repo, even with one consumer.
 
@@ -277,11 +267,13 @@ No gate finds business logic in `types` or in `util`. The builder and the review
 | Gate | Refuses |
 |---|---|
 | `goldenpath-lint` | a file in the wrong place, a driver that uses another driver, an adapter that uses another adapter, a function in `util` that is not pure, an adapter that no generator wrote, and the known ways around `layer-check` |
-| `layer-check` | a layer that uses a layer it must not know, and a driver or a concrete function that does the work of a port kind |
+| `layer-check` | a layer that uses a layer it must not know, and a driver that does the work of a port kind |
 | clippy | a function of input or output in a controller, a port, a type or `util`. The list stands in `zz_generated_clippy.toml` |
 | `forge-lint` | a crate without a stage for `layer-check` or `goldenpath-lint`, and a command without an end to end case |
 | `no-comment-lint` | a comment |
 | `generated-drift` | a generated file that differs from the output of its generator |
+
+The lint stage only reports. Formatting belongs to `forge build`.
 
 The program `rust-check` shows the findings of `goldenpath-lint`, `layer-check` and clippy in the editor after each save.
 

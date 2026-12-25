@@ -18,7 +18,7 @@ Read the diff yourself, every hunk, in the repo the batch touched. Do not load t
 
 Load `TENETS.md`, `METHODOLOGY.md` and the root `CLAUDE.md`. Then the code skill for a repo change or the platform skill for an engine or the factory.
 
-Generation. Is anything hand written that a generator should emit. A person writes the body of a controller, a small helper in `src/types`, a pure function in `src/util` and the concrete functions in `src/adapter/<name>`. A driver written by hand needs the approval of the user. An adapter made completely by hand is a finding. If a shape resisted, the answer was to improve the generator.
+Generation. Is anything hand written that a generator should emit. A person writes the body of a controller, a small helper in `src/types` and a pure function in `src/util`. A driver written by hand needs the approval of the user. An adapter written by hand is a finding. If a shape resisted, the answer was to improve the generator.
 
 Layout. The code skill shows the tree. `goldenpath-lint` must run as a stage and must be green. An entry in `cratesOfEveryLayer` is a crate that every layer can use, so check that the crate has no input or output.
 
