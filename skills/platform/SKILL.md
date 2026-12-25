@@ -24,9 +24,24 @@ forge-ci apply --config forge-ci.yaml --root .
 
 ## A repo
 
-Every repo has a `forge.yaml` and a `.envrc`. The factory writes `.envrc` and every manifest. A repo cannot build alone.
+Every repo has a `forge.yaml` and a `.envrc`. The factory writes `.envrc`, every `go.mod` and the `Cargo.toml` at the root of the workspace. A person writes the `Cargo.toml` of a crate with the features of its layers. A member of a factory cannot build alone.
 
-Rust wraps cargo through `forge://generic-builder` and `forge://generic-test-runner`. Scope clippy and fmt with `-p <crate>`. A build entry with `platforms:` is public and travels in the release. Windows is `x86_64-pc-windows-gnu` through `generic-builder`, never through `go-build`.
+The short name `forge://NAME` means the engine `NAME` in `github.com/alexandremahdhaoui/forge/cmd`. An engine of another repo needs its full address, such as `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/forge-lint`.
+
+Rust wraps cargo through `forge://generic-builder` and `forge://generic-test-runner`. Scope clippy with `-p <crate>` in a workspace. `cargo fmt` rewrites generated files, so a build entry that formats runs `rustfmt` with the names of the files that a person wrote. A build entry with `platforms:` is public and travels in the release. Windows is `x86_64-pc-windows-gnu` through `generic-builder`, never through `go-build`.
+
+## New repository
+
+Forge builds and tests only a repository that the user trusts. Forge trusts a repository when its remote `origin` has an allowed address, or when its directory stands in the list `allow` of `~/.config/forge/config.yaml`. Every address below `github.com/alexandremahdhaoui` is allowed. A new repository after `git init` has no remote, so `forge build` refuses the repository.
+
+Ask the user to choose one of two ways before the first `forge build`.
+
+- The user creates the repository on GitHub, and you set its true address as `origin`.
+- The user adds the directory to the list `allow`. The message of forge prints the exact line.
+
+The list is a decision of the user about trust. Never write the list yourself. Never set a false remote, never move the configuration with `XDG_CONFIG_HOME` and never start the engines without forge to pass the list.
+
+The code skill lists the files of a new Rust crate under "Start a crate".
 
 ## An engine
 

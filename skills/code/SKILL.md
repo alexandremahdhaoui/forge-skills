@@ -131,6 +131,52 @@ errors:
 
 The type under `subject` holds what the program knows about the owner of the secret. The secret and each field of this type are required keys of the configuration.
 
+## Start a crate
+
+The program [`demo/memo`](https://github.com/alexandremahdhaoui/forge-dev-codegen/tree/main/demo/memo) is a complete crate with commands, a REST server, a database and end to end cases. Copy the form of each file from there. Every path of the table starts at the root of the crate.
+
+| File | A person writes |
+|---|---|
+| `Cargo.toml` | the features of the layers, the `[[bin]]` of the generated main, the `[[example]]` of the cases and each crate. a generator refuses a missing crate by name |
+| `clippy.toml` | a symbolic link, made with `ln -s zz_generated_clippy.toml clippy.toml` |
+| `controllers.yaml` | types, settings, controllers and errors |
+| `wiring.yaml` | the name of the program under `binary`. a tool without a server and without a store needs no other key |
+| `forge-dev.yaml` | the generator `hexagonal-rust`, the key `configGenerator`, the list `layout.cells` and the key `wiring.specPath` |
+| `src/driver/cli/forge-dev.yaml` | the generator `cli-rust-clap`. the value of `name` equals `binary` |
+| `src/driver/cli/cli.yaml` | the commands and their parameters |
+| `e2e/forge-dev.yaml` | the generator `vectors-rust` |
+| `e2e/cases.yaml` | one case for each command, parameter, error and kind of change |
+| `forge.yaml` | one build entry for each `forge-dev.yaml` and the stages of the next table |
+| `.envrc` | nothing by hand in a workspace with a factory. an empty file outside of a factory |
+
+Write the build entries in this order: every driver and every client first, then the root of the crate, then `e2e`. `hexagonal-rust` reads the manifest that each cell writes. No build entry for the program is needed, because the stage `e2e` builds the program.
+
+| Stage | Runner |
+|---|---|
+| `lint` | `forge://generic-test-runner` with `cargo clippy --all-targets -- -D warnings` |
+| `layers` | `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/layer-check` |
+| `goldenpath` | `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/goldenpath-lint` with `layout: rust` under `spec` |
+| `forge-lint` | `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/forge-lint` |
+| `comments` | `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/no-comment-lint` |
+| `unit` | `forge://generic-test-runner` with `cargo test` |
+| `e2e` | `forge://generic-test-runner` with the exact text of the stage `e2e` in `demo/memo/forge.yaml`. `forge-lint` accepts no other text |
+| `generated` | `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/generated-drift` |
+
+`demo/memo/forge.yaml` holds only the stages `lint`, `layers`, `goldenpath` and `e2e`. Take the other four from this table.
+
+Forge refuses a new repository without a remote `origin`. The platform skill explains this under "New repository". Clear this with the user before the first `forge build`.
+
+These programs in forge-dev-codegen show the patterns that `demo/memo` does not have.
+
+| Pattern | Program |
+|---|---|
+| a language server | `demo/lsp-rust` |
+| a terminal interface | `demo/tui-rust` |
+| concrete functions and `src/util` | `internal/hexrust/testdata/paste` |
+| a client of another service, the clock and a driver written by a person | `internal/hexrust/testdata/social` |
+| a gRPC server | `internal/grpcrust/testdata/ledger` |
+| a UDP server and its client | `internal/udprust/testdata/arena` |
+
 ## Add a controller
 
 The file `controllers.yaml` beside `Cargo.toml` declares every controller. The file names no protocol.
@@ -171,6 +217,38 @@ controllers:
 3. Write `impl FriendController for FriendControllerImpl` in `src/controller/friend_controller.rs`.
 4. Write the test of the method with a mock of each port.
 
+A controller reaches each port through a field of its struct. The names follow from `controllers.yaml`.
+
+| Declared | Name in the code |
+|---|---|
+| the store `MemoStore` | the field `self.memo_store` and the mock `MockMemoStore` |
+| the kind `readFile` with the setting memoDir in the controller `Show` | the function `self.reads.read_file_in_memo_dir` and the mock `MockShowReads` |
+| the kind `writeFile` with the setting memoDir in the controller `Write` | the function `changes.write_file_in_memo_dir` of the type `WriteChanges` |
+| the error memoIsUnknown | the function `ControllerError::memo_is_unknown` |
+
+This controller of `demo/memo` reads a file first and a store second.
+
+```rust
+impl ShowController for ShowControllerImpl {
+    fn find(&self, input: Title) -> Result<Memo, ControllerError> {
+        let path = format!("{}.txt", input.title);
+
+        if let Some(file) = self.reads.read_file_in_memo_dir(ReadFile { path })? {
+            return Ok(Memo {
+                id: input.title,
+                text: String::from_utf8_lossy(&file.content).into_owned(),
+            });
+        }
+
+        self.memo_store
+            .get(&input.title)?
+            .ok_or_else(|| ControllerError::memo_is_unknown(&input.title))
+    }
+}
+```
+
+The files [`show_controller.rs` and `write_controller.rs`](https://github.com/alexandremahdhaoui/forge-dev-codegen/tree/main/demo/memo/src/controller) hold the `use` lines and the tests with mocks. `write_controller.rs` shows a method that changes files.
+
 ## Add a setting
 
 A setting is a value that the whole program shares. The generator gives each setting a flag, an environment variable and a key in the config file.
@@ -200,6 +278,7 @@ controllers:
 - Every program reads a config file without any line in a spec. The default path is `{homeDir}/.config/NAME/config.yaml`.
 - The entry `configFile` below `settings` changes the default path of the config file. The entry accepts only the key `default`.
 - A parameter of one command belongs in `cli.yaml` and not in `settings`.
+- A directory or a program that a port uses is always a setting, even when only one command needs the value. The user then writes `notes show --note-dir DIRECTORY` and not `notes show DIRECTORY`.
 
 ## Add a driver
 
@@ -259,6 +338,25 @@ Choose the first row that fits.
 | another system outside | ask the user. a new port kind in forge-dev-codegen or concrete functions can fit |
 
 A port kind is a ready definition of a port. The generator writes the trait and the adapter of a port kind.
+
+| Port kind | Does |
+|---|---|
+| `readFile` | reads one file below the directory of a setting. a missing file is an empty answer |
+| `readCronTable` | reads the cron table |
+| `readClock` | gives the current time and the time since an instant |
+| `readConfig` | gives the value of one setting |
+| `verifyToken` | checks a secret or a signed token |
+| `createUuid`, `countUp` | gives a new id, gives the next number |
+| `gitFetch`, `gitBuildCommit`, `gitBuildMerge` | fetches a branch, builds a commit, builds a merge |
+| `writeFile` | creates or changes one file below the directory of a setting |
+| `writeManagedFile`, `removeManagedFile` | changes or removes a file, and refuses a file that the program did not write |
+| `writeCronTable` | changes the cron table |
+| `gitClone`, `gitMoveBranch`, `gitPush` | clones a repository, moves a branch, pushes a commit |
+| `runProgram` | starts a program |
+
+The kinds from `writeFile` to `runProgram` change something outside. A method that uses one of them carries `changes: true`, and only a command can call such a method. The controller fills a list of changes and performs nothing. The command prints the list, asks `Perform this change? [y/N]` and performs the list after a yes. The flag `--force` skips the question. A command with the key `preview` prints the list of another command and changes nothing. The case in `e2e/cases.yaml` answers the question with `stdin: "y\n"`.
+
+No port kind lists the files of a directory. A concrete function may call `std::fs::read_dir`, and the controller then reads each file through `readFile`.
 
 The port kind `runConcreteFunctions` generates an adapter around functions that a person writes. A concrete function is the Rust code of one declared method.
 
@@ -321,7 +419,7 @@ pub fn write(adapter: &ClipboardSystem, text: &str) -> Result<(), Cause> {
 }
 ```
 
-A missing file or a wrong signature stops the build. The message prints the path and the expected code.
+A missing file or a wrong signature stops the build. The message prints the path and the expected code. The [usage page of `hexagonal-rust`](https://github.com/alexandremahdhaoui/forge-dev-codegen/blob/main/cmd/hexagonal-rust/docs/usage.md) lists the Rust type for each word of `takes` and `answers`.
 
 A helper function on the struct starts with `pub(super) fn`. A concrete function must not read a file, change a file or start a program. A controller does this work through a port kind. `layer-check` finds the functions of the standard library, and nobody but a reviewer finds a file that a library changes.
 
@@ -364,7 +462,7 @@ No gate finds business logic in `types` or in `util`. The builder and the review
 | `no-comment-lint` | a comment |
 | `generated-drift` | a generated file that differs from the output of its generator |
 
-The lint stage only reports. Formatting belongs to `forge build`.
+The lint stage only reports. Formatting belongs to `forge build`. Never run `cargo fmt` in a crate with generated files, because `cargo fmt` rewrites the generated files too. Format each file that a person wrote with `rustfmt --edition 2021 src/controller/show_controller.rs`.
 
 The program `rust-check` shows the findings of `goldenpath-lint`, `layer-check` and clippy in the editor after each save.
 
@@ -374,7 +472,7 @@ A message of `goldenpath-lint` names the right place and the repair. If a gate f
 
 Source first. Docs are stale. Fetch and read at `origin/main`.
 
-- The generators and the linters: `github.com/alexandremahdhaoui/forge-dev-codegen`. Each engine has a directory in `cmd` with a usage page.
+- The generators and the linters: `github.com/alexandremahdhaoui/forge-dev-codegen`. Each engine has a directory in `cmd` with a usage page. Read the usage page of a generator before you write its spec file.
 - The list of directories: `internal/goldenpath/layout.go` in the same repo.
 - The port kinds: `internal/portkinds` in the same repo.
 
