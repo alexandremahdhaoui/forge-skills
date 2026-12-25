@@ -147,6 +147,7 @@ The program [`demo/memo`](https://github.com/alexandremahdhaoui/forge-dev-codege
 | `e2e/forge-dev.yaml` | the generator `vectors-rust` |
 | `e2e/cases.yaml` | one case for each command, parameter, error and kind of change |
 | `forge.yaml` | one build entry for each `forge-dev.yaml` and the stages of the next table |
+| `.gitignore` | the lines `/.envrc`, `/.forge/`, `/build/`, `/target/` and `/tmp/`. `generated-drift` fails when git sees `.forge` |
 | `.envrc` | nothing by hand in a workspace with a factory. an empty file outside of a factory |
 
 Write the build entries in this order: every driver and every client first, then the root of the crate, then `e2e`. `hexagonal-rust` reads the manifest that each cell writes. No build entry for the program is needed, because the stage `e2e` builds the program.
@@ -162,7 +163,7 @@ Write the build entries in this order: every driver and every client first, then
 | `e2e` | `forge://generic-test-runner` with the exact text of the stage `e2e` in `demo/memo/forge.yaml`. `forge-lint` accepts no other text |
 | `generated` | `forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/generated-drift` |
 
-`demo/memo/forge.yaml` holds only the stages `lint`, `layers`, `goldenpath` and `e2e`. Take the other four from this table.
+Every crate has all eight stages. Copy the form of a stage from `demo/memo/forge.yaml`. The stage `generated` refuses a forge with another version than the line `github.com/alexandremahdhaoui/forge` in the `go.mod` of forge-dev-codegen.
 
 Forge refuses a new repository without a remote `origin`. The platform skill explains this under "New repository". Clear this with the user before the first `forge build`.
 
