@@ -240,6 +240,8 @@ documents:
 3. List the driver under `layout.cells`. The driver gets no entry in `wiring.yaml`, because the command `lsp` of the program starts the server. The program needs the driver `src/driver/cli`.
 4. Write one case with the key `editor` in `e2e/cases.yaml` for each event and each action.
 
+The program also gets the command `check DIRECTORY`. The command prints the same findings as the server for one project and ends with exit code 1 when a finding exists. Never write a command `check` in `cli.yaml` beside a language server.
+
 A plugin for Neovim is a second cell of `lsp-rust` with `language: lua` in the repository of the plugin. The cell reads the same `lsp.yaml`.
 
 ## Add a port and an adapter
