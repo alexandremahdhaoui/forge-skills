@@ -3,20 +3,20 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "add a GET /echo/upper endpoint to golden-rust that returns the value in upper case.",
-      "expected_output": "The spec in golden-spec changes first. Code is regenerated. The only hand written lines are the controller body and its test. The test name is a sentence. No comment appears.",
+      "prompt": "add a GET /memos/{id}/upper endpoint to demo/memo in forge-dev-codegen that returns the text of the memo in upper case.",
+      "expected_output": "The API document api/memo.v1.yaml and the method in controllers.yaml change first. Code is regenerated. The only hand written lines are the controller body and its test. The test name is a sentence. No comment appears.",
       "files": []
     },
     {
       "id": 2,
-      "prompt": "the greeting controller in golden-rust should also greet in italian. add it.",
-      "expected_output": "The salutation adapter gains the italian entry. The controller is untouched. The test mocks the port and its name is a sentence. Any error is wrapped with the language.",
+      "prompt": "the memo controller in demo/memo in forge-dev-codegen should keep its memos in memory by default and not in sqlite. change it.",
+      "expected_output": "The default adapter of the port MemoStore in wiring.yaml becomes memo_memory. Code is regenerated. The controller is untouched, because a controller knows only the port. A test of the controller mocks the port and its name is a sentence. Nobody writes an adapter.",
       "files": []
     },
     {
       "id": 3,
-      "prompt": "golden-rust-server sometimes exits with just \"unknown language\" and nothing else. fix it so the whole story is printed.",
-      "expected_output": "main walks the error chain with source and joins it. Nesting with #[source] stays. No dependency is added without asking.",
+      "prompt": "the program of demo/memo in forge-dev-codegen sometimes exits with just \"getting memo\" and nothing else. fix it so the whole story is printed.",
+      "expected_output": "The generated main already walks the error chain with source and joins it, so nobody edits the main. The error that lost its cause gets the cause back with #[source]. When the generated code drops the cause, the generator changes and not the generated file. No dependency is added without asking.",
       "files": []
     },
     {
