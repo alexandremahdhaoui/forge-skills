@@ -284,7 +284,7 @@ The adapter of this example stands in `src/adapter/clipboard_system/`.
 
 A missing file or a wrong signature stops the build. The message prints the path and the expected code.
 
-A helper function on the struct starts with `pub(super) fn`. A concrete function must not read a file or start a program. A controller does this work through a port kind.
+A helper function on the struct starts with `pub(super) fn`. A concrete function must not read a file, change a file or start a program. A controller does this work through a port kind. `layer-check` finds the functions of the standard library, and nobody but a reviewer finds a file that a library changes.
 
 Name an adapter after the system it talks to, such as `sqlite`, `memory` or `ses`. An adapter that needs business logic must become its own service with its own spec and repo, even with one consumer.
 
