@@ -30,7 +30,7 @@ Then the same steps every time.
 4. When something new comes up, stop and ask.
 5. Done means `forge test-all` is green in every touched repo and the user tried it.
 
-Read `FOLLOWUP.md` at the workspace root first. Update it when work changes state. Decided holds closed questions. Do not reopen one.
+Read `FOLLOWUP.md` at the workspace root first. Update it when work changes state. Decided holds closed questions. Do not reopen one. Continue without the file when the workspace has none.
 
 Write for the reader in front of you. Short words. Short sentences. No parenthesis. No dash. No semicolon. No comments in code. A test name is a full sentence.
 

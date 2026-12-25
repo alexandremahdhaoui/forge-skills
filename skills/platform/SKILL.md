@@ -71,7 +71,7 @@ Every cell under `src` writes the manifest `zz_generated_cell.yaml`. The manifes
 
 `hexagonal-rust` writes every choice and every config field into the schema `Spec`. The key `configGenerator` names the engine that writes the config loader into `src/config`.
 
-forge-dev checks the answer of each generator. forge-dev refuses a path without `zz_generated` in its name, except `lib.rs` and `mod.rs` with the generated header. forge-dev deletes a file that the last run wrote and this run did not write. Never mount a generated file with a `path` attribute.
+forge-dev checks the answer of each generator. forge-dev refuses a path without `zz_generated` in its name, except `lib.rs` and `mod.rs` with the generated header. forge-dev deletes a file that the last run wrote and this run did not write. A build that a generator refuses loses this list, so look for old generated files after a refused build that removed a name from a spec. Never mount a generated file with a `path` attribute.
 
 The generated config loader reads flags, environment variables and one config file. Every program has the config file, and no spec needs a line for it.
 

@@ -55,7 +55,7 @@ Store every port as `Arc<dyn Port + Send + Sync>`.
 A person writes these files only.
 
 - The body of a controller in `src/controller/<name>.rs`.
-- A small helper in `src/types` and a pure function in `src/util`.
+- A pure function or a shared constant in `src/util`.
 - The concrete functions of one adapter in `src/adapter/<name>/`.
 - A driver in `src/driver/<name>/` for an input that no generator covers.
 
@@ -147,10 +147,13 @@ The program [`demo/memo`](https://github.com/alexandremahdhaoui/forge-dev-codege
 | `e2e/forge-dev.yaml` | the generator `vectors-rust` |
 | `e2e/cases.yaml` | one case for each command, parameter, error and kind of change |
 | `forge.yaml` | one build entry for each `forge-dev.yaml` and the stages of the next table |
+| `docs/usage.md` in each directory with a `forge-dev.yaml` | one short page. forge-dev refuses a cell without its page |
 | `.gitignore` | the lines `/.envrc`, `/.forge/`, `/build/`, `/target/` and `/tmp/`. `generated-drift` fails when git sees `.forge` |
 | `.envrc` | nothing by hand in a workspace with a factory. an empty file outside of a factory |
 
 Write the build entries in this order: every driver and every client first, then the root of the crate, then `e2e`. `hexagonal-rust` reads the manifest that each cell writes. No build entry for the program is needed, because the stage `e2e` builds the program.
+
+Every tool needs the crates anyhow, clap, serde, serde-saphyr, thiserror and mockall. A tool that reads or changes files also needs rustix. A tool that changes files also needs sha2 and serde_json. A tool with concrete functions, a store, a client or a server also needs tokio. Copy the lines and the features from `demo/memo/Cargo.toml`, because the generator names only one missing crate for each build.
 
 | Stage | Runner |
 |---|---|
@@ -355,9 +358,9 @@ A port kind is a ready definition of a port. The generator writes the trait and 
 | `gitClone`, `gitMoveBranch`, `gitPush` | clones a repository, moves a branch, pushes a commit |
 | `runProgram` | starts a program |
 
-The kinds from `writeFile` to `runProgram` change something outside. A method that uses one of them carries `changes: true`, and only a command can call such a method. The controller fills a list of changes and performs nothing. The command prints the list, asks `Perform this change? [y/N]` and performs the list after a yes. The flag `--force` skips the question. A command with the key `preview` prints the list of another command and changes nothing. The case in `e2e/cases.yaml` answers the question with `stdin: "y\n"`.
+The kinds from `writeFile` to `runProgram` change something outside. A method that uses one of them carries `changes: true` and has no `answer`, and only a command can call such a method. The controller fills a list of changes and performs nothing. The command prints the list, asks `Perform this change? [y/N]` and performs the list after a yes. The flag `--force` skips the question. A command with the key `preview` prints the list of another command and changes nothing. The case in `e2e/cases.yaml` answers the question with `stdin: "y\n"`.
 
-No port kind lists the files of a directory. A concrete function may call `std::fs::read_dir`, and the controller then reads each file through `readFile`.
+No port kind lists the files of a directory. A concrete function may call `std::fs::read_dir`, and the controller then reads each file through `readFile`. Both need the same directory. Declare the directory as a setting such as sourceDir, name the setting in `readFile`, and give the directory in the `config` of the adapter the default `"{sourceDir}"`.
 
 The port kind `runConcreteFunctions` generates an adapter around functions that a person writes. A concrete function is the Rust code of one declared method.
 
@@ -428,20 +431,22 @@ Name an adapter after the system it talks to, such as `sqlite`, `memory` or `ses
 
 ## What belongs in types and util
 
-A type holds data. A controller decides what happens with the data.
+A type holds data. A controller decides what happens with the data. The left column of the table holds no business logic, so a generator can write it into `types`.
 
-| Belongs in types | Belongs in a controller |
+| No business logic | Business logic, belongs in a controller |
 |---|---|
 | a struct, an enum, a constant | a rule of the product, such as `may_join` |
 | a constructor, a getter, a setter | a decision that follows a product rule, such as `can_trade`, even when every fact is a field of one struct |
 | a conversion of the same data, such as `parse`, `as_str`, `encode`, `decode`. `parse` may refuse a malformed value | a calculation that follows a product rule, such as `discounted_price` |
 | a simple fact about its own fields, such as `is_empty`, `width`, a plain sum, or `is_expired` with a time from the caller | the choice of the next step, such as `next_state` |
 
-A function about one type belongs in `types`. A function that several places need and that knows no type of the program belongs in `util`.
+A function that several places need and that knows no type of the program belongs in `util`. A constant that two controllers need belongs in `util` too.
 
-Ask this question before you write a function in `types` or in `util`: would a new product rule change the code of this function? Write the function in a controller when the answer is yes.
+`hexagonal-rust` writes every file in `src/types` and mounts no file of a person there, so a file that you add never compiles. Declare a type in `controllers.yaml`. Write a function about one type in the controller that uses the type.
 
-No gate finds business logic in `types` or in `util`. The builder and the reviewer read every function there.
+Ask this question before you write a function in `util`: would a new product rule change the code of this function? Write the function in a controller when the answer is yes.
+
+No gate finds business logic in `util`. The builder and the reviewer read every function there.
 
 ## Steps
 
