@@ -49,7 +49,7 @@ expect() {
 }
 
 forge_ls_answers 'echo "$2/forge.yaml:3:5: unknown key"; exit 1'
-expect 'a mistake reaches the agent' "The edit is saved, and forge-ls found mistakes:
+expect 'a mistake reaches the agent' "The edit is saved. forge-ls lint answers:
 $place/cake/forge.yaml:3:5: unknown key
 exit 2" "$(edit forge.yaml)"
 expect 'a file that forge-ls does not know stays silent' 'exit 0' "$(edit notes.txt)"
@@ -59,22 +59,27 @@ forge_ls_answers 'echo "$2/forge.yaml:1:1: warning: old"; exit 0'
 expect 'a warning alone stays silent' 'exit 0' "$(edit forge.yaml)"
 
 forge_ls_answers 'seq 25; exit 1'
-expect 'the hook names the number of lines that it leaves out' "The edit is saved, and forge-ls found mistakes:
+expect 'the hook names the number of lines that it leaves out' "The edit is saved. forge-ls lint answers:
 $(seq 20)
 5 more lines are left out. Run: forge-ls lint $place/cake
 exit 2" "$(edit forge.yaml)"
 
-forge_ls_answers 'exit 1'
-program timeout 'exit 124'
+program timeout 'echo "timeout: not found"; exit 127'
+forge_ls_answers 'exit 0'
+expect 'a correct file stays silent on a computer without the program timeout' 'exit 0' "$(edit forge.yaml)"
+
+forge_ls_answers 'exec /bin/sleep 10'
+program sleep 'exit 0'
 expect 'a lint without an answer in time says that nothing is linted' "Nothing is linted: forge-ls lint needed more than 25 seconds for $place/cake. The edit of $place/cake/forge.yaml can hold mistakes. Run: forge-ls lint $place/cake
 exit 2" "$(edit forge.yaml)"
 
-session() {
-  PATH="$place/bin:/usr/bin:/bin" CLAUDE_PROJECT_DIR="$place/cake" sh "$hooks/forge-workspace.sh" session | grep -c 'forge-ls is not in PATH'
+starts() {
+  PATH="$place/bin:/usr/bin:/bin" CLAUDE_PROJECT_DIR="$place/cake" sh "$hooks/forge-workspace.sh" "$1" | grep -c 'forge-ls is not in PATH'
 }
-expect 'a session with forge-ls gets no message about the program' 0 "$(session)"
+expect 'a session with forge-ls gets no message about the program' 0 "$(starts session)"
 rm "$place/bin/forge-ls"
-expect 'a session without forge-ls gets one message' 1 "$(session)"
+expect 'a session without forge-ls gets one message' 1 "$(starts session)"
+expect 'a subagent without forge-ls gets no message, because it cannot speak to the user' 0 "$(starts subagent)"
 expect 'an edit without forge-ls stays silent' 'exit 0' "$(PATH=/usr/bin:/bin system_path=/usr/bin:/bin edit forge.yaml)"
 
 exit "$failed"

@@ -19,15 +19,25 @@ file=$(sed -n 's/.*"file_path" *: *"\([^"]*\)".*/\1/p' | head -n 1)
 [ -f "$file" ] || exit 0
 forge-ls lsp --handles "$file" >/dev/null 2>&1 || exit 0
 directory=$(dirname "$file")
-mistakes=$(timeout 25 forge-ls lint "$directory" 2>&1)
-code=$?
+answer=$(mktemp) || exit 2
+trap 'rm -f "$answer"' EXIT
+forge-ls lint "$directory" >"$answer" 2>&1 &
+lint=$!
+(sleep 25 && kill "$lint") >/dev/null 2>&1 &
+limit=$!
+{
+  wait "$lint"
+  code=$?
+  kill "$limit"
+  wait "$limit"
+} 2>/dev/null
 [ "$code" -ne 0 ] || exit 0
-if [ "$code" -eq 124 ]; then
+if [ "$code" -eq 143 ]; then
   printf '%s\n' "Nothing is linted: forge-ls lint needed more than 25 seconds for $directory. The edit of $file can hold mistakes. Run: forge-ls lint $directory" >&2
   exit 2
 fi
-count=$(printf '%s\n' "$mistakes" | wc -l)
-printf '%s\n' "The edit is saved, and forge-ls found mistakes:" >&2
-printf '%s\n' "$mistakes" | head -n 20 >&2
+count=$(wc -l <"$answer")
+printf '%s\n' "The edit is saved. forge-ls lint answers:" >&2
+head -n 20 "$answer" >&2
 [ "$count" -le 20 ] || printf '%s\n' "$((count - 20)) more lines are left out. Run: forge-ls lint $directory" >&2
 exit 2
