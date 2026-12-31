@@ -125,7 +125,6 @@ controllers:
         answer: Welcome
 errors:
   secretIsWrong:
-    kind: authentication
     message: the secret is wrong
 ```
 
@@ -197,6 +196,7 @@ types:
     reference: string
 stores:
   ChatStore:
+    storage: chats
     row: Chat
     key: id
     lookups:
@@ -317,7 +317,7 @@ documents:
       - menu.yaml
     schema: Menu
     calls:
-      check: Menu.checkDocument
+      lint: Menu.lintDocument
 ```
 
 1. Describe the keys of the files in an OpenAPI document in `api`. The server marks a wrong key, offers the allowed keys and jumps to a definition without any code of the program.
@@ -325,7 +325,7 @@ documents:
 3. List the driver under `layout.cells`. The driver gets no entry in `wiring.yaml`, because the command `lsp` of the program starts the server. The program needs the driver `src/driver/cli`.
 4. Write one case with the key `editor` in `e2e/cases.yaml` for each event and each action.
 
-The program also gets the command `check DIRECTORY`. The command prints the same findings as the server for one project and ends with exit code 1 when a finding exists. Never write a command `check` in `cli.yaml` beside a language server.
+The program also gets the command `lint DIRECTORY`. The command prints the same findings as the server for one project and ends with exit code 1 when an error exists. Never write a command `lint` in `cli.yaml` beside a language server.
 
 A plugin for Neovim is a second cell of `lsp-rust` with `language: lua` in the repository of the plugin. The cell reads the same `lsp.yaml`.
 
