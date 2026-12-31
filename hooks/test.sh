@@ -1,0 +1,80 @@
+#!/bin/sh
+
+# Copyright 2026 Alexandre Mahdhaoui
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+set -u
+hooks=$(cd "$(dirname "$0")" && pwd)
+place=$(mktemp -d)
+trap 'rm -rf "$place"' EXIT
+mkdir "$place/bin" "$place/cake"
+touch "$place/cake/forge.yaml" "$place/cake/notes.txt"
+system_path=$PATH
+failed=0
+
+program() {
+  printf '#!/bin/sh\n%s\n' "$2" >"$place/bin/$1"
+  chmod +x "$place/bin/$1"
+}
+
+forge_ls_answers() {
+  program forge-ls "[ \"\$1\" = lsp ] && { case \"\$3\" in *forge.yaml) exit 0 ;; *) exit 1 ;; esac; }
+$1"
+}
+
+edit() {
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"%s","new_string":"\\"file_path\\":\\"/wrong\\""}}' "$place/cake/$1" |
+    PATH="$place/bin:$system_path" sh "$hooks/lint-after-edit.sh" 2>&1
+  printf 'exit %s' "$?"
+}
+
+expect() {
+  if [ "$2" = "$3" ]; then
+    printf 'ok      %s\n' "$1"
+  else
+    printf 'FAILED  %s\nwanted  %s\ngot     %s\n' "$1" "$2" "$3"
+    failed=1
+  fi
+}
+
+forge_ls_answers 'echo "$2/forge.yaml:3:5: unknown key"; exit 1'
+expect 'a mistake reaches the agent' "The edit is saved, and forge-ls found mistakes:
+$place/cake/forge.yaml:3:5: unknown key
+exit 2" "$(edit forge.yaml)"
+expect 'a file that forge-ls does not know stays silent' 'exit 0' "$(edit notes.txt)"
+expect 'a deleted file stays silent' 'exit 0' "$(edit gone.yaml)"
+
+forge_ls_answers 'echo "$2/forge.yaml:1:1: warning: old"; exit 0'
+expect 'a warning alone stays silent' 'exit 0' "$(edit forge.yaml)"
+
+forge_ls_answers 'seq 25; exit 1'
+expect 'the hook names the number of lines that it leaves out' "The edit is saved, and forge-ls found mistakes:
+$(seq 20)
+5 more lines are left out. Run: forge-ls lint $place/cake
+exit 2" "$(edit forge.yaml)"
+
+forge_ls_answers 'exit 1'
+program timeout 'exit 124'
+expect 'a lint without an answer in time says that nothing is linted' "Nothing is linted: forge-ls lint needed more than 25 seconds for $place/cake. The edit of $place/cake/forge.yaml can hold mistakes. Run: forge-ls lint $place/cake
+exit 2" "$(edit forge.yaml)"
+
+session() {
+  PATH="$place/bin:/usr/bin:/bin" CLAUDE_PROJECT_DIR="$place/cake" sh "$hooks/forge-workspace.sh" session | grep -c 'forge-ls is not in PATH'
+}
+expect 'a session with forge-ls gets no message about the program' 0 "$(session)"
+rm "$place/bin/forge-ls"
+expect 'a session without forge-ls gets one message' 1 "$(session)"
+expect 'an edit without forge-ls stays silent' 'exit 0' "$(PATH=/usr/bin:/bin system_path=/usr/bin:/bin edit forge.yaml)"
+
+exit "$failed"

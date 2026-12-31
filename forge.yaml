@@ -20,6 +20,13 @@ test:
   - name: lint-license
     runner: forge://license-lint
 
+  - name: hooks
+    runner: forge://generic-test-runner
+    spec:
+      command: sh
+      args:
+        - hooks/test.sh
+
   - name: skill-lint
     runner: forge://github.com/alexandremahdhaoui/forge-dev-codegen/cmd/skill-lint
     spec:
