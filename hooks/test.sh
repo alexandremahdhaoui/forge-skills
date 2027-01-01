@@ -48,9 +48,9 @@ expect() {
   fi
 }
 
-forge_ls_answers 'echo "$2/forge.yaml:3:5: unknown key"; exit 1'
-expect 'a mistake reaches the agent' "The edit is saved. forge-ls lint answers:
-$place/cake/forge.yaml:3:5: unknown key
+forge_ls_answers 'echo "$2 $3 unknown key"; exit 1'
+expect 'a mistake reaches the agent, and only the edited file is linted' "The edit is saved. forge-ls lint answers:
+$place/cake --only=forge.yaml unknown key
 exit 2" "$(edit forge.yaml)"
 expect 'a file that forge-ls does not know stays silent' 'exit 0' "$(edit notes.txt)"
 expect 'a deleted file stays silent' 'exit 0' "$(edit gone.yaml)"
@@ -61,7 +61,7 @@ expect 'a warning alone stays silent' 'exit 0' "$(edit forge.yaml)"
 forge_ls_answers 'seq 25; exit 1'
 expect 'the hook names the number of lines that it leaves out' "The edit is saved. forge-ls lint answers:
 $(seq 20)
-5 more lines are left out. Run: forge-ls lint $place/cake
+5 more lines are left out. Run: forge-ls lint $place/cake --only=forge.yaml
 exit 2" "$(edit forge.yaml)"
 
 program timeout 'echo "timeout: not found"; exit 127'
@@ -70,7 +70,7 @@ expect 'a correct file stays silent on a computer without the program timeout' '
 
 forge_ls_answers 'exec /bin/sleep 10'
 program sleep 'exit 0'
-expect 'a lint without an answer in time says that nothing is linted' "Nothing is linted: forge-ls lint needed more than 25 seconds for $place/cake. The edit of $place/cake/forge.yaml can hold mistakes. Run: forge-ls lint $place/cake
+expect 'a lint without an answer in time says that nothing is linted' "Nothing is linted: forge-ls lint needed more than 25 seconds. The edit of $place/cake/forge.yaml can hold mistakes. Run: forge-ls lint $place/cake --only=forge.yaml
 exit 2" "$(edit forge.yaml)"
 
 starts() {

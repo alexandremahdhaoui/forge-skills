@@ -19,9 +19,11 @@ file=$(sed -n 's/.*"file_path" *: *"\([^"]*\)".*/\1/p' | head -n 1)
 [ -f "$file" ] || exit 0
 forge-ls lsp --handles "$file" >/dev/null 2>&1 || exit 0
 directory=$(dirname "$file")
+name=$(basename "$file")
+again="Run: forge-ls lint $directory --only=$name"
 answer=$(mktemp) || exit 2
 trap 'rm -f "$answer"' EXIT
-forge-ls lint "$directory" >"$answer" 2>&1 &
+forge-ls lint "$directory" --only="$name" >"$answer" 2>&1 &
 lint=$!
 (sleep 25 && kill "$lint") >/dev/null 2>&1 &
 limit=$!
@@ -33,11 +35,11 @@ limit=$!
 } 2>/dev/null
 [ "$code" -ne 0 ] || exit 0
 if [ "$code" -eq 143 ]; then
-  printf '%s\n' "Nothing is linted: forge-ls lint needed more than 25 seconds for $directory. The edit of $file can hold mistakes. Run: forge-ls lint $directory" >&2
+  printf '%s\n' "Nothing is linted: forge-ls lint needed more than 25 seconds. The edit of $file can hold mistakes. $again" >&2
   exit 2
 fi
 count=$(wc -l <"$answer")
 printf '%s\n' "The edit is saved. forge-ls lint answers:" >&2
 head -n 20 "$answer" >&2
-[ "$count" -le 20 ] || printf '%s\n' "$((count - 20)) more lines are left out. Run: forge-ls lint $directory" >&2
+[ "$count" -le 20 ] || printf '%s\n' "$((count - 20)) more lines are left out. $again" >&2
 exit 2

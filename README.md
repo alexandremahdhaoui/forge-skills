@@ -21,7 +21,8 @@ The hook needs the program [forge-ls](https://github.com/alexandremahdhaoui/forg
 - The hook stays silent for a correct file, for a file with warnings only and for a file
   that `forge-ls` does not know.
 - A lint that needs more than 25 seconds is stopped, and the message says that nothing is
-  linted.
+  linted. This can happen in `forge-dev-codegen`, because forge first compiles the
+  generators of this repository after a change of their code.
 - An edit through the tool `Bash` does not start the hook.
 
 Nobody has measured the effect of the hook on a complete task. The tests only show that the
