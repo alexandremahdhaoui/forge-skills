@@ -20,12 +20,13 @@ file=$(sed -n 's/.*"file_path" *: *"\([^"]*\)".*/\1/p' | head -n 1)
 forge-ls lsp --handles "$file" >/dev/null 2>&1 || exit 0
 directory=$(dirname "$file")
 name=$(basename "$file")
-again="Run: forge-ls lint $directory --only=$name"
+quoted() { printf '%s\n' "$1" | sed "s/'/'\\\\''/g; s/^/'/; s/\$/'/"; }
+again="Run: forge-ls lint $(quoted "$directory") --only=$(quoted "$name")"
 answer=$(mktemp) || exit 2
 trap 'rm -f "$answer"' EXIT
 forge-ls lint "$directory" --only="$name" >"$answer" 2>&1 &
 lint=$!
-(sleep 25 && kill "$lint") >/dev/null 2>&1 &
+(trap 'kill $!; wait $!; exit' TERM; sleep 25 & wait $! && kill "$lint") >/dev/null 2>&1 &
 limit=$!
 {
   wait "$lint"

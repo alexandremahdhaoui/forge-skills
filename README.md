@@ -15,6 +15,11 @@ Claude Code starts at a fixed moment.
 
 The hook needs the program [forge-ls](https://github.com/alexandremahdhaoui/forge-ls) in
 `PATH`. Without the program, a session gets one message at its start and no file is linted.
+The hook also needs a `forge-ls` with the flag `--only`, and this command installs the newest one:
+
+```sh
+cargo install --locked --git https://github.com/alexandremahdhaoui/forge-ls
+```
 
 - The hook never blocks an edit. The file is saved before the hook starts.
 - The agent and every subagent see the mistakes in their next step.
